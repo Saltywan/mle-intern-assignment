@@ -1,0 +1,5 @@
+locust==2.43.2
+pandas==2.2.3
+numpy==2.2.5
+pyarrow==19.0.1
+requests

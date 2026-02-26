@@ -1,0 +1,52 @@
+services:
+  redis:
+    image: redis:8.4-alpine
+    container_name: recommender-redis
+    ports:
+      - "6379:6379"
+    command: redis-server --maxmemory 2gb --maxmemory-policy allkeys-lru
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    networks:
+      - recommender-network
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 2G
+
+  api:
+    build: .
+    container_name: recommender-api
+    ports:
+      - "8000:8000"
+    environment:
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - MODEL_PATH=/app/model/model2.pt
+    volumes:
+      - ./data:/app/data:ro
+      - ./model:/app/model:ro
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - recommender-network
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 2G
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+networks:
+  recommender-network:
+    driver: bridge
